@@ -211,6 +211,7 @@ function sidebarAi(): DefaultTheme.SidebarItem[] {
       collapsed: false,
       items: [
         {text: 'IDEA MCP 使用说明', link: 'mcp/idea'},
+        {text: 'MCP 工具清单', link: 'mcp/tools'},
         {text: 'MCP 状态', link: 'mcp/status'},
         {text: '方法调用 MCP', link: 'mcp/method-invocation'},
         {text: 'Hotswap MCP', link: 'mcp/hotswap'},

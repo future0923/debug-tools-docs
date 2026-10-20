@@ -78,7 +78,7 @@ DebugTools: 2025-01-07 16:41:08.498    INFO [main] i.g.f.d.t.h.c.c.PluginRegistr
 
 ### 2.4 单资源文件
 
-从 5.3.0 起，单文件操作支持 XML、HTML、FTL、YAML、Properties 等非 Java 文件。在文件编辑器或项目树中打开右键菜单，点击 `复制 '文件名' 到target目录`，将当前文件写入模块生产输出目录的相对路径。
+单文件操作支持 XML、HTML、FTL、YAML、Properties 等非 Java 文件。在文件编辑器或项目树中打开右键菜单，点击 `复制 '文件名' 到target目录`，将当前文件写入模块生产输出目录的相对路径。
 
 例如 `src/main/resources/templates/index.ftlh` 会复制到 `target/classes/templates/index.ftlh`；实际目录以 IDEA 模块输出配置为准。
 
@@ -86,7 +86,7 @@ DebugTools: 2025-01-07 16:41:08.498    INFO [main] i.g.f.d.t.h.c.c.PluginRegistr
 
 ### 2.5 自动监听 class 文件 {#auto-hotswap}
 
-5.3.0 新增 `Settings | DebugTools | 热重载 | 自动监听 class 文件并重载`，默认关闭。
+可在 `Settings | DebugTools | 热重载` 中启用 `自动监听 class 文件并重载`，该设置默认关闭。
 
 1. 勾选该设置并保存。
 2. 重新启动目标应用。支持的普通 Java Run/Debug 配置也会按该设置注入热重载 Agent；Maven/Gradle 自身的启动进程不适用此入口。

@@ -278,6 +278,7 @@ DebugTools IDEA 插件在 `DebugToolsMethodInvocationToolset` 中提供连接、
 | `methodName` | 是 | `string` | 目标方法名。 |
 | `projectPath` | 否 | `string` | 目标 IDEA 项目路径，含义见“公共约定”。 |
 | `connectionId` | 否 | `string` | 目标 DebugTools 连接 ID。省略时，当前项目必须只有一个活跃连接。 |
+| `agentInstanceId` | 否 | `string` | 实际能力查询返回的目标实例 ID，用于调用前与 Agent 执行前的实例校验。 |
 | `parameterTypes` | 否 | `string[]` | 目标方法参数类型，按声明顺序排列；用于确定重载方法。 |
 | `argsJson` | 否 | `string` | DebugTools 方法参数 JSON 字符串。无参方法可省略或传 `{}`。 |
 | `headers` | 否 | `object` | 本次调用的 Header，键和值都按字符串处理。优先级高于连接 Header 和全局 Header。 |
@@ -502,4 +503,38 @@ IDEA 方法调用页保存的脚本位于项目的 `.idea/DebugTools/MethodAroun
 
 部分元数据可能为空。选择候选后，仍需根据准确的方法签名生成参数模板；不要把 URL 直接当作方法调用参数。
 
-5.3.0 的正常结果中 `indexState` 为 `READY`。`count=0` 表示本次索引查询没有匹配项，不是对运行中服务端路由是否存在的验证。
+正常结果中 `indexState` 为 `READY`。`count=0` 表示本次索引查询没有匹配项，不是对运行中服务端路由是否存在的验证。
+
+## 结果恢复与后续检查
+
+`invoke_java_method` 还返回 `invocationId`、`connectionId`、`agentInstanceId`、`targetBinding` 和 `status`。保留这些字段及 `offsetPath/traceOffsetPath`，用于恢复与继续读取。
+
+支持实例校验的 Agent 会在业务执行前验证目标；插件会自动绑定查询到的实例 ID，也可显式传入 `agentInstanceId`。不支持时可能使用 `targetBinding=LEGACY_ENDPOINT_ONLY`，此时端口相同不足以证明 JVM 实例未替换；显式要求实例校验但 Agent 不支持会失败。
+
+### 超时后恢复原调用
+
+```json
+{
+  "connectionId": "demo-connection",
+  "invocationId": "returned-invocation-id",
+  "waitMillis": 1000
+}
+```
+
+将上面的参数传给 `get_invocation_result`。它不会重新执行业务方法；句柄属于原 IDEA 项目，默认保留 30 分钟。`WAIT_TIMEOUT` 或 `UNKNOWN_OR_PENDING` 不能证明执行失败或未执行。目标实例变化时停止旧句柄恢复。
+
+### 展开对象与 Trace
+
+用 `inspect_run_result` 传入 `offsetPath`，选择 `view=DEBUG/JSON/TO_STRING/CHILDREN`，通过 `offset/limit/maxDepth/maxNodes` 控制读取。Trace 使用 `get_method_trace` 与 `traceOffsetPath`，按 `maxDepth/maxNodes/minDurationMillis/topN` 限定树和耗时摘要。过期、截断、空值与读取失败需要分别判断。
+
+### 流式响应与取消
+
+用 `read_invocation_stream` 传入原 `invocationId`，后续沿用 `nextCursor` 作为 `afterCursor`。最多保留 256 个事件，`gap/droppedEvents` 表示历史丢失；首条事件不表示订阅结束。
+
+`cancel_invocation_stream` 只请求取消该流订阅，继续读取 `CANCELLED/COMPLETE/ERROR` 等终态确认，不会强制中断任意 Java 方法线程。
+
+### 保存、比较与释放
+
+`capture_result_snapshot` 冻结已有结果，用 `compare_result_snapshots` 比较前后快照。`ignorePaths` 使用 JSON Pointer，例如 `/timestamp`；数组按索引比较，跨目标比较需显式 `allowDifferentTargets=true`。有截断时只能判断捕获数据范围。
+
+`release_result_snapshot` 清理项目内快照，`release_run_results` 按明确的 `offsetPaths` 释放 Agent 缓存，不重新执行方法。完整工具参数见 [MCP 工具清单](./tools.md#方法调用)。

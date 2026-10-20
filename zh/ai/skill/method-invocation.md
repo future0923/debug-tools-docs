@@ -4,7 +4,7 @@
 
 如果用户要求使用已经保存的前后置脚本，先调用 `list_method_around_scripts`，必要时用 `get_method_around_script` 查看源码，再把返回的精确名称（不含 `.java`）传给 `invoke_java_method.methodAroundName` 或 `run_and_invoke.methodAroundName`。不要把项目文件路径直接传给 MCP。
 
-Skill 名称是 `debug-tools-method-invocation`。
+该能力由统一的 `debug-tools` Skill 提供，按任务加载方法调用和结果处理规则。
 
 ## 能做什么
 

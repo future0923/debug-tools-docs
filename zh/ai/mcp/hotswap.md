@@ -1,6 +1,6 @@
 # Hotswap MCP
 
-DebugTools IDEA 插件在 `DebugToolsHotswapToolset` 中提供运行配置查询、Hotswap 启动、Java Debugger 热重载、操作查询和 `run_and_invoke` 编排工具。
+DebugTools 提供运行配置查询、Hotswap 启动、运行实例管理、Java Debugger 热重载和操作查询工具，归入 `DebugToolsHotswapToolset`。本页也介绍位于方法调用组的 `run_and_invoke` 编排工具。
 
 本页是工具参考手册，只说明每个工具的作用、输入参数和返回值。AI 应该如何选择运行配置、怎样处理自动附着、什么时候触发热重载等组合规则，由 [Hotswap Skill](../skill/hotswap.md) 负责。
 
@@ -10,6 +10,7 @@ DebugTools IDEA 插件在 `DebugToolsHotswapToolset` 中提供运行配置查询
 | --- | --- |
 | `list_debug_tools_run_configurations` | 查询当前 IDEA 项目中的运行配置，并支持按模块、主类和配置类型筛选。 |
 | `execute_debug_tools_run_configuration` | 使用 DebugTools Hotswap executor 启动指定 IDEA 运行配置。 |
+| `manage_run_instance` | 查询 IDEA 运行实例，按明确实例停止或重启，或用 Run/Debug 启动准确配置。 |
 | `compile_and_reload_modified_files` | 对已附着的 Java Debugger 会话触发 Compile and Reload Modified Files。 |
 | `get_hotswap_operation` | 查询之前提交的热重载操作状态。 |
 | `run_and_invoke` | 编排状态检查、可选启动/附着、热重载、方法调用以及可选日志/SQL 验证。 |
@@ -193,14 +194,14 @@ DebugTools IDEA 插件在 `DebugToolsHotswapToolset` 中提供运行配置查询
 | `projectPath` | 否 | `string` | 目标 IDEA 项目路径，含义见“公共约定”。 |
 | `sessionName` | 条件必填 | `string` | Java Debugger 会话名称。只有一个可用会话时可省略；存在多个会话时必须指定。 |
 | `compileBeforeReload` | 否 | `boolean` | 是否先编译再热重载。省略时使用 IDEA Java Debugger 当前的 `COMPILE_BEFORE_HOTSWAP` 设置。 |
-| `waitMillis` | 否 | `integer` | 5.3.0 保留参数；当前不等待编译或重载完成。 |
-| `operationId` | 否 | `string` | 保留参数；查询已有操作请使用 `get_hotswap_operation`，不要重复调用本工具。 |
+| `waitMillis` | 否 | `integer` | 等待编译和热重载完成的毫秒数，默认 `0`（立即返回），最多 `120000`。 |
+| `operationId` | 否 | `string` | 继续等待当前项目中的已有操作，不重复提交；可配合 `waitMillis` 使用。只查询快照时使用 `get_hotswap_operation`。 |
 
 **返回值**
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `success` | `boolean` | 是否成功把编译并热重载请求交给 IDEA Java Debugger。 |
+| `success` | `boolean` | 请求被接受或操作已成功；必须结合 `status` 区分已提交与已完成。 |
 | `sessionName` | `string \| null` | 实际选中的调试会话名称；选择失败时可能是请求中传入的名称或空值。 |
 | `compileBeforeReload` | `boolean` | 本次请求最终采用的“先编译再重载”设置。 |
 | `message` | `string` | 请求结果或失败原因。 |
@@ -210,7 +211,7 @@ DebugTools IDEA 插件在 `DebugToolsHotswapToolset` 中提供运行配置查询
 | `errorCode` | `string \| null` | 可用时返回结构化热重载错误码。 |
 
 ::: warning
-`success=true` 只表示请求已经提交给 IDEA Java Debugger。后续编译进度、HotSwap 结果和失败详情仍由 IDEA 原生界面或通知展示。
+`status=SUCCESS` 才表示 IDEA 完成回调确认热重载成功。`REQUESTED/COMPILING/RELOADING` 表示仍在处理；`FAILED/CANCELLED` 表示失败或取消。`TIMEOUT` 只表示本次等待结束，操作仍可继续查询。IDEA 原生界面与通知仍会显示编译和热重载详情。
 :::
 
 请求示例：
@@ -218,21 +219,22 @@ DebugTools IDEA 插件在 `DebugToolsHotswapToolset` 中提供运行配置查询
 ```json
 {
   "sessionName": "DemoApplication",
-  "compileBeforeReload": true
+  "compileBeforeReload": true,
+  "waitMillis": 30000
 }
 ```
 
-成功返回示例：
+完成返回示例：
 
 ```json
 {
   "success": true,
   "sessionName": "DemoApplication",
   "compileBeforeReload": true,
-  "message": "Compile and reload modified files requested",
+  "message": "HotSwap success",
   "availableSessionNames": [],
   "operationId": "example-operation-id",
-  "status": "REQUESTED"
+  "status": "SUCCESS"
 }
 ```
 
@@ -266,15 +268,20 @@ DebugTools IDEA 插件在 `DebugToolsHotswapToolset` 中提供运行配置查询
 
 查询结果使用结构化包装，`data` 是保存的热重载请求结果，包含 `sessionName`、`compileBeforeReload`、`operationId`、`status` 等字段。操作不存在时返回 `HOTSWAP_OPERATION_NOT_FOUND`。
 
-::: warning 5.3.0 的反馈范围
-当前实现提交请求后记录 `status=REQUESTED`，尚未接入 IDEA 编译与重载完成回调。查询会返回这个请求记录，不会自动推进为 `SUCCESS` 或 `FAILED`。`changedFiles`、`compiledClasses`、`reloadedClasses`、`skippedClasses` 和 `classResults` 当前为空。
+热重载通过 IDEA 编译与重载回调更新状态。`get_hotswap_operation` 查询当前状态，不等待；需要继续等待时，再调用 `compile_and_reload_modified_files` 并提供原 `operationId` 和 `waitMillis`。
 
-`waitMillis` 不能用于确认类已重载，`operationId` 也不能证明编译完成。最终结果仍需查看 IDEA HotSwap UI/通知，并通过业务调用验证。
-:::
+```json
+{
+  "operationId": "example-operation-id",
+  "waitMillis": 30000
+}
+```
+
+等待超时不会取消实际操作。操作按项目保存，同一调试会话有未完成操作时会复用；项目关闭后清理。`changedFiles`、`compiledClasses`、`reloadedClasses`、`skippedClasses` 和 `classResults` 未提供明细时保持空值，不能据此推算修改范围。
 
 ## 5. 编排启动与方法调用
 
-工具名：`run_and_invoke`。按需启动或附着目标，再提交热重载请求并调用 Java 方法。工具可追加最近日志和 SQL 查询。
+工具名：`run_and_invoke`。按需启动或附着目标，等待就绪和热重载成功后调用 Java 方法。工具可追加最近日志和 SQL 查询。
 
 ### 参数
 
@@ -286,7 +293,15 @@ DebugTools IDEA 插件在 `DebugToolsHotswapToolset` 中提供运行配置查询
 | `connectionId` | 条件必填 | `string` | 方法调用目标；多活跃连接时必须明确指定。 |
 | `sessionName` | 条件必填 | `string` | 热重载的 Java 调试会话；多会话时必须指定，并确认和方法调用属于同一 JVM。 |
 | `compileBeforeReload` | 否 | `boolean` | 是否先编译，省略时使用 IDEA Java Debugger 设置。 |
-| `waitMillis` | 否 | `integer` | 启动/附着后等待连接的时间，默认 `30000`，限制在 `0` 到 `120000` 毫秒；不等待 HotSwap 完成。 |
+| `waitMillis` | 否 | `integer` | 启动、就绪检查和热重载各阶段的有界等待参数，默认 `30000`，范围 `0` 到 `120000` 毫秒；不是整个流程共用的总时限。 |
+| `operationId` | 否 | `string` | 复用已有热重载操作，避免等待超时后重新提交。 |
+| `springReadiness` | 否 | `string` | `AUTO`（默认）、`REQUIRED` 或 `SKIP`。自动模式允许明确无 Spring 上下文的非 Spring 目标；Bean 调用建议 `REQUIRED`。 |
+| `agentInstanceId` | 否 | `string` | 能力查询返回的目标实例 ID，用于检测目标是否已替换。 |
+| `headers` | 否 | `object` | 本次调用 Header。 |
+| `xxlJobParam` | 否 | `string` | 本次 XXL-JOB 参数。 |
+| `traceMethodDTO` | 否 | `object` | 本次 Trace 配置。 |
+| `classLoaderIdentity` | 否 | `string` | 选定 ClassLoader。 |
+| `timeoutMillis` | 否 | `integer` | 方法结果等待时间，默认 `30000` 毫秒。 |
 | `parameterTypes` | 否 | `string[]` | 方法参数类型，按声明顺序排列。 |
 | `argsJson` | 否 | `string` | DebugTools 参数 JSON 字符串。 |
 | `resultView` | 否 | `string` | `TO_STRING`、`JSON`、`DEBUG` 或 `NONE`。 |
@@ -340,15 +355,40 @@ DebugTools IDEA 插件在 `DebugToolsHotswapToolset` 中提供运行配置查询
 
 | `data` 字段 | 说明 |
 | --- | --- |
-| `success` | 编排的业务结果。完成调用后取方法调用成功状态。 |
-| `steps` | 步骤摘要，包含 `name`、`status`、`message`。 |
+| `success` | 所需步骤全部成功且方法执行成功时为 `true`；额外结果读取或所要求的日志/SQL 查询失败也会令其为 `false`。 |
+| `steps` | 包含目标选择、就绪、热重载、调用和所选证据步骤的状态；失败步骤提供 `errorCode`。 |
 | `invokeResult` | 方法调用结果，包括额外结果获取状态。 |
-| `hotswap` | 提交给 IDEA 的热重载请求结果。 |
-| `error` | 启动或附着等流程失败说明。 |
+| `hotswap` | 热重载状态与操作 ID。 |
+| `error` | 导致编排失败的结构化错误。 |
 | `logs`、`sql` | 开启对应查询时的最近记录；没有取得结果时为空。 |
 
-5.3.0 的 `steps` 不是完整审计记录：启动或附着成功后不单独保留步骤，失败时才返回对应失败步骤。热重载提交成功后就会进入方法调用，因此调用可能发生在实际重载完成前。
+编排固定选中的连接，并按 PID 匹配 Java 调试会话；无法自动关联时要求明确 `sessionName`，已知 PID 不匹配时返回 `TARGET_MISMATCH`。`springReadiness=AUTO` 会等待 Spring 启动；明确无 Spring 上下文时，仅对类名不符合常见 Bean 命名规则的目标跳过，依赖 Spring 的自定义类应使用 `REQUIRED`。只有明确无需 Spring 时才设为 `SKIP`。
 
-`verifyLogs` 和 `verifySql` 查询当前项目枚举到的首个活跃连接，没有按 `connectionId` 绑定，也没有按调用时间过滤；查询失败返回空值，不改变方法调用的成功状态。多个活跃连接时，请关闭这两个选项，使用独立日志/SQL 工具并指定 `connectionId`、时间和过滤条件。
+热重载未达到 `SUCCESS` 时不会调用业务方法。保留 `hotswap.operationId` 查询状态，或在确认本次尚未进入调用步骤时，用 `operationId` 恢复编排的热重载等待。已经执行过方法时应恢复原调用结果，避免重跑整个编排。
 
-需要严格验证新代码已经生效时，按[MCP 工作流](./workflow.md)分步执行，在 IDEA 确认 HotSwap 完成后再调用方法。
+`verifyLogs` 和 `verifySql` 读取同一个已选连接，并按调用开始时间过滤。它们仍可能包含并发请求记录；精确关联需使用 `invokeResult.invocationId` 查询。证据读取失败会记录失败步骤并令编排失败；即使编排失败，方法也可能已经执行成功，应查看 `invokeResult`，不能直接重试业务。
+
+运行实例的 `LIST/START/STOP/RESTART` 操作和参数见 [MCP 工具清单](./tools.md#运行与热重载)。
+
+## 6. 管理运行实例
+
+工具名：`manage_run_instance`。通过 IDEA 的实际运行实例与 `ProcessHandler` 管理生命周期。
+
+| 参数 | 用途 |
+| --- | --- |
+| `action` | `LIST`（默认）、`START`、`STOP`、`RESTART`。 |
+| `configurationName` | `START/RESTART` 必填，必须是准确且唯一的运行配置名。 |
+| `executor` | `RUN`（默认）或 `DEBUG`。 |
+| `instanceId` | `STOP/RESTART` 必填，先用 `LIST` 取得目标实例 ID。 |
+| `allowParallel` | 默认 `false`，存在同名活跃实例时拒绝并行启动。 |
+| `waitMillis` | 等待停止的时间，默认 `5000`，范围 `0` 到 `30000` 毫秒。 |
+
+```json
+{
+  "action": "START",
+  "configurationName": "DemoApplication",
+  "executor": "DEBUG"
+}
+```
+
+`START_REQUESTED` 只表示已请求启动，随后重新查询实例、DebugTools 连接与就绪状态。停止返回 `TERMINATED` 才表示已结束；`STOP_REQUESTED` 仍需继续确认。重启先验证新配置和 runner，再停止明确实例并启动；停止未完成时不会继续启动。

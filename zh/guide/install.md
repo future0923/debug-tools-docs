@@ -1,6 +1,6 @@
 # 安装说明 {#install}
 
-DebugTools 5.3.0 的插件最低支持 IntelliJ IDEA 2023.3（build 233）。使用 MCP 工具还需要支持并启用 MCP Server 的 IDEA，详见 [IDEA MCP 使用说明](../ai/mcp/idea.md)。
+DebugTools 插件最低支持 IntelliJ IDEA 2023.3（build 233）。使用 MCP 工具还需要支持并启用 MCP Server 的 IDEA，详见 [IDEA MCP 使用说明](../ai/mcp/idea.md)。
 
 ## 1. 安装插件 {#install-plugin}
 
@@ -37,7 +37,7 @@ cd debug-tools-idea
 # 当前 ideVersion=2026.1 对应 Java/Kotlin 21 toolchain，请准备 JDK 21。
 ./gradlew clean build -Pkotlin.daemon.jvmargs=-Xmx2g
 # 插件 ZIP 位于 build/distributions，并由 build 复制到 dist。
-# DebugTools-5.3.0.zip
+# 文件名为 DebugTools-<pluginVersion>.zip
 ```
 
 ```text [github]
@@ -50,11 +50,7 @@ https://gitee.com/future94/debug-tools/releases
 
 :::
 
-### 1.3 升级到 5.3.0
-
-升级 IDEA 插件后重启 IDEA。远程或预加载 Agent 的应用，还需要把目标机器上的 `debug-tools-agent.jar` 替换为 5.3.0 并重启 JVM，再重新建立连接。
-
-Groovy 断点调试、最近日志和 SQL 查询依赖新版 Agent 的端点，仅升级插件不能让旧的目标 JVM 获得这些功能。自动监听 class 文件的设置也需要在应用重新启动后生效。
+安装或更新插件后重启 IDEA。远程或通过 `-javaagent` 预加载 Agent 的应用，需要同步替换目标机器上的 `debug-tools-agent.jar` 并重启 JVM，再建立连接。插件与 Agent 应保持配套，避免目标 JVM 缺少所需的运行时能力。
 
 ## 2. 安装JDK {#jdk}
 

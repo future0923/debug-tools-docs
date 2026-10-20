@@ -49,25 +49,19 @@ curl -fsSL https://raw.githubusercontent.com/future0923/debug-tools-ai/main/inst
 
 ## Codex 安装结果
 
-使用 `--codex` 时，3 个 Skill 会安装到：
+使用 `--codex` 时，统一 Skill 安装到：
 
 ```text
-~/.codex/skills/debug-tools-method-invocation
-~/.codex/skills/debug-tools-hotswap
-~/.codex/skills/debug-tools-spring-config
+~/.codex/skills/debug-tools/SKILL.md
 ```
 
-Codex 插件元数据会复制到：
-
-```text
-~/.codex/plugins/debug-tools-ai
-```
-
-可以执行下面的命令，确认 3 个 `SKILL.md` 都存在：
+详细规则保存在该 Skill 的 `references/` 下，按任务加载。Codex 插件元数据位于 `~/.codex/plugins/debug-tools-ai`。
 
 ```bash
-ls ~/.codex/skills/debug-tools-{method-invocation,hotswap,spring-config}/SKILL.md
+ls ~/.codex/skills/debug-tools/SKILL.md
 ```
+
+安装器会把本包原有的专题 Skill 备份到 `~/.local/share/debug-tools-ai/skill-backups/`，再使用统一入口；用户自定义 Skill 保留。同名目录无法识别为本包文件时会停止迁移，需要先检查目录内容。
 
 ## 检查安装
 
@@ -78,13 +72,13 @@ Installed Codex files
 debug-tools-ai installation finished
 ```
 
-使用其他安装参数时，第一行会显示对应的 Agent 名称。随后重新打开 AI 客户端或新建任务，确认客户端能够加载 3 个 Skill。
+使用其他安装参数时，第一行会显示对应的 Agent 名称。随后重新打开 AI 客户端或新建任务，确认客户端能够加载 `debug-tools` Skill。
 
-Codex 用户还可以使用前面的 `ls` 命令直接检查 3 个 `SKILL.md` 文件。其他 Agent 则检查各自的本地配置目录。
+Codex 用户还可以使用前面的 `ls` 命令直接检查统一入口的 `SKILL.md` 文件。其他 Agent 则检查各自的本地配置目录。
 
 ## 直接描述任务
 
-安装后的 Agent 会根据任务内容选择对应 Skill。下面这些说法都不需要额外加上“使用 DebugTools”：
+安装后的 Agent 会通过统一 Skill 按任务加载所需工作流。下面这些说法都不需要额外加上“使用 DebugTools”：
 
 ```text
 调用 com.demo.UserController.getUser，参数 id=10001。
@@ -120,9 +114,11 @@ AI 会按照 Skill 中的规则完成连接选择、参数准备或运行配置�
 
 这不是日常使用的必填前缀，而是排查 Skill 发现或 MCP 配置问题时的辅助说明。
 
-## 3 个 Skill
+## 按任务使用
 
-| Skill | 能做什么 |
+以下专题介绍同一个 `debug-tools` Skill 的不同工作流，无需分别安装。
+
+| 专题 | 能做什么 |
 | --- | --- |
 | [方法调用 Skill](./method-invocation.md) | 查找或附着 JVM、准备参数、调用 Java 方法，并处理 Spring ready、ClassLoader 和结果视图。 |
 | [Hotswap Skill](./hotswap.md) | 查询和启动 IDEA 运行配置，把最近修改的 Java 类编译并重新加载到调试会话。 |
@@ -137,3 +133,15 @@ curl -fsSL https://raw.githubusercontent.com/future0923/debug-tools-ai/main/inst
 ```
 
 项目源码、问题反馈和版本记录见 [future0923/debug-tools-ai](https://github.com/future0923/debug-tools-ai)。
+
+## 运行环境与 MCP 检查
+
+从 `debug-tools-ai` 源码目录运行：
+
+```bash
+bash bin/debug-tools-ai doctor
+```
+
+该命令检查包、运行环境及已安装文件是否一致。需要检查明确的 Streamable HTTP MCP 地址时，使用 `doctor --mcp-url <地址>`；它只初始化连接和查询工具清单，不附着 JVM 或调用业务。仅 SSE 的地址可使用 AI 客户端自带的连接检查。
+
+更多任务入口包括结果恢复、流式响应、Spring 来源分析、业务日志、SQL、线程诊断、HTTP 与 Kubernetes，见 [MCP 工作流](../mcp/workflow.md)。

@@ -2,7 +2,7 @@
 
 Hotswap Skill 用来让 AI Agent 操作 IDEA 运行配置，或者把最近修改的 Java 类编译并重新加载到正在调试的 JVM。
 
-Skill 名称是 `debug-tools-hotswap`。
+该能力由统一的 `debug-tools` Skill 提供，按任务加载运行与热重载规则。
 
 ## 能做什么
 
@@ -68,9 +68,9 @@ DebugTools 自动附着关闭时，运行配置仍然可以被启动，但后续
 
 Compile and Reload Modified Files 使用 IDEA Java Debugger 从调试会话启动后或上一次 reload 后跟踪到的变更类。它不根据 `git status` 判断范围，工作区中的其他未提交文件也不会因此阻止热重载。
 
-### 最终结果以 IDEA 为准
+### 确认实际完成状态
 
-请求提交后，编译进度、HotSwap 是否成功以及不支持的类结构变化都会显示在 IDEA 原生界面或通知中。Agent 能发起动作，但不能把“请求已提交”当成“所有类已经成功替换”。
+编译与热重载状态会通过完成回调更新。Agent 应以 `status=SUCCESS` 确认完成；超时则保留 `operationId` 继续查询。IDEA 原生界面或通知仍提供详细反馈。
 
 ## 无法触发时
 
@@ -78,6 +78,6 @@ Compile and Reload Modified Files 使用 IDEA Java Debugger 从调试会话启�
 
 ## 操作反馈和编排调用
 
-5.3.0 的 `compile_and_reload_modified_files` 返回 `operationId`、`status` 和 `errorCode`。`get_hotswap_operation` 可查询保存的请求记录，但当前状态只确认 `REQUESTED`，没有编译或重载完成反馈；`waitMillis` 也不保证等待完成。
+`compile_and_reload_modified_files` 支持有界等待并返回 `operationId`、`status` 和 `errorCode`。`get_hotswap_operation` 查询已有操作；也可以携带原 `operationId` 继续等待，不重复提交。
 
-`run_and_invoke` 可以组合显式启动/附着、热重载请求和方法调用，但方法调用可能早于实际重载完成。需要验证刚修改的代码时，应先在 IDEA 确认 HotSwap 结果，再单独调用方法。多活跃连接下，日志与 SQL 应使用独立工具并显式选择连接。详细边界见 [MCP 工作流](../mcp/workflow.md)。
+`run_and_invoke` 固定选定连接与调试会话，等待 Spring 就绪及热重载 `SUCCESS` 后再调用方法。日志与 SQL 查询使用同一连接和调用时间窗口；精确关联使用返回的 `invocationId`。失败时检查步骤，避免重跑已经完成的业务。完整流程见 [MCP 工作流](../mcp/workflow.md)。

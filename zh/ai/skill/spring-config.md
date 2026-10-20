@@ -2,7 +2,7 @@
 
 Spring 配置 Skill 用来让 AI Agent 读取运行中 Spring 应用的 `Environment` 配置值。它看到的是应用启动后最终解析出的值，而不是简单读取仓库里的 `application.yml` 或 `application.properties`。
 
-Skill 名称是 `debug-tools-spring-config`。
+该能力由统一的 `debug-tools` Skill 提供，按任务加载 Spring 工作流。
 
 ## 能做什么
 
@@ -78,8 +78,8 @@ Skill 会先查找 DebugTools 连接，没有连接时再尝试附着 JVM。它�
 
 ### 它不是 Java 方法调用
 
-读取配置时会使用 DebugTools 的 Spring 配置 HTTP 能力，而不是调用某个 Spring Bean 方法。如果任务是执行 Java 代码，应改用 [方法调用 Skill](./method-invocation.md)。
+读取配置时优先使用 `get_spring_config` MCP 工具，配置覆盖链使用 `explain_spring_config`，而不是调用某个 Spring Bean 方法。如果任务是执行 Java 代码，应改用 [方法调用 Skill](./method-invocation.md)。
 
 ## 无法触发时
 
-如果当前 AI 客户端报告缺少 DebugTools MCP 连接工具，先检查 [IDEA MCP 配置](../mcp/idea.md) 和插件状态。不要让 Agent 发明 `get_spring_config` 之类的 MCP 工具，也不要用读取本地配置文件冒充运行时结果。
+如果当前 AI 客户端报告缺少 DebugTools MCP 连接工具，先检查 [IDEA MCP 配置](../mcp/idea.md) 和插件状态。以当前 MCP 工具列表和 Agent 能力查询为准，不要用读取本地配置文件冒充运行时结果。

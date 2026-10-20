@@ -74,7 +74,7 @@ https://gitee.com/future94/debug-tools/releases
 |-----------------------|------------------------------|-------------------------|----------------------------------------------------|
 | applicationName       | 应用名称                         | 附着应用的名称，不传也可以自动获取       | DebugTools                                         |
 | hotswap               | 是否开启热重载/热部署                  | true:开启 <br /> false:关闭 | ture                                               |
-| autoHotswap           | 自动监听编译后的 class 文件并重载，5.3.0 起可直接通过 Agent 参数配置，默认关闭 | true / false | true |
+| autoHotswap           | 自动监听编译后的 class 文件并重载，可通过 Agent 参数配置，默认关闭 | true / false | true |
 | server                | 是否启动Server给客户端连接             | true:开启 <br /> false:关闭 | ture                                               |
 | tcpPort               | 监听的TCP端口 (server=true时才生效)   | 可用端口                    | 12345                                              |
 | httpPort              | 监听的HTTP端口  (server=true时才生效) | 可用端口                    | 22222                                              |
@@ -242,7 +242,7 @@ autoHotswap.port=
 
 ### 4.3 单资源文件部署
 
-从 5.3.0 起，在 XML、HTML、FTL、YAML、Properties 等非 Java 文件的编辑器或项目树中打开右键菜单，点击 `部署 '文件名' 到远程应用`，即可按源码根或资源根的相对路径发送当前文件。
+在 XML、HTML、FTL、YAML、Properties 等非 Java 文件的编辑器或项目树中打开右键菜单，点击 `部署 '文件名' 到远程应用`，即可按源码根或资源根的相对路径发送当前文件。
 
 如果同时连接多个应用，点击后先选择目标连接；请求使用该连接当前选中的默认 `ClassLoader`。资源写入该 ClassLoader 的第一个 `watchResources` 目录，Windows 使用 `watchResourcesWin`。
 

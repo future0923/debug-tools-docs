@@ -78,11 +78,11 @@ gsc("server.port")
 
 ## 5. 断点调试脚本 {#debug-groovy}
 
-5.3.0 新增 `调试当前 Groovy 脚本 'xxx.groovy'`。脚本仍在所选 DebugTools 目标 JVM 内执行，断点、变量和单步操作由 IDEA 的 Java Debugger 提供。
+通过 `调试当前 Groovy 脚本 'xxx.groovy'` 执行调试。脚本仍在所选 DebugTools 目标 JVM 内执行，断点、变量和单步操作由 IDEA 的 Java Debugger 提供。
 
 ### 调试前准备
 
-- IDEA 已启用 Groovy 插件，DebugTools 插件和目标 Agent 均升级到 5.3.0。
+- IDEA 已启用 Groovy 插件，DebugTools 插件与目标 Agent 配套且支持 Groovy 调试。
 - 目标应用已建立 DebugTools 连接，并选好了默认 `ClassLoader`。
 - 同一个目标 JVM 还需要已连接的 IDEA Java 调试会话。可以使用普通 Debug 或 DebugTools Hotswap 启动；远程目标先配置 JDWP，再通过 IDEA Remote JVM Debug 连接。
 - 目标调试会话处于运行状态；如果已经停在其他断点，先继续运行。
@@ -116,7 +116,7 @@ return [port: port, profiles: profiles]
 | --- | --- |
 | 请先使用 IDEA Debug 启动或连接目标应用 | 建立 Java 调试会话；已有会话暂停时先继续运行。 |
 | 所选 DebugTools 应用没有匹配的 IDEA Java 调试会话 | 确认 DebugTools 与 Java Debugger 指向同一个 JVM；目标重启后重新连接。 |
-| 当前 agent 不支持 Groovy 调试 | 替换为 5.3.0 Agent 并重启目标应用，再重新建立连接。 |
+| 当前 agent 不支持 Groovy 调试 | 替换为与插件配套的 Agent 并重启目标应用，再重新建立连接。 |
 | 请启用 IntelliJ Groovy 插件 | 在 IDEA 插件设置中启用 Groovy。 |
 | 调试准备期间脚本内容发生变化 | 停止编辑后重新点击调试操作。 |
 
