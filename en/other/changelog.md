@@ -4,34 +4,36 @@ aside: false
 ---
 # ChangeLog
 
-## 5.3.0
+## [5.4.0](https://github.com/future0923/debug-tools/compare/v5.3.1...v5.4.0) (2026-10-30)
 
-### Hot Reload and Resource Deployment
+- [#228](https://github.com/future0923/debug-tools/issues/228) - Added MapStruct hot reload support
+- [#325](https://github.com/future0923/debug-tools/issues/325) - Added hot reload support for Spring Boot 4+ and Jackson 3+
+- Improved connections to Kubernetes applications by [@gofreehj](https://github.com/gofreehj)
 
-- Added [automatic class file watching and reloading](../guide/hot-reload.md#auto-hotswap), disabled by default. Compiled class file changes trigger redefinition of loaded classes.
-- Added [Freemarker hot reload](../guide/hot-reload-freemarker.md), including updated template reads and object wrapper cache clearing after class redefinition.
-- Added [Thymeleaf hot reload](../guide/hot-reload-thymeleaf.md), clearing the current template cache before rendering.
-- Extended single-file resource operations from XML to [non-Java files](../guide/hot-reload-resource.md), supporting copies to module output and deployment by relative resource path.
-- Automatic watching and manual hot deployment share a class redefinition lock to prevent concurrent redefinition across these paths.
+## [5.3.1](https://github.com/future0923/debug-tools/compare/v5.3.0...v5.3.1) (2026-10-20)
 
-### Groovy Breakpoint Debugging
+- Fixed a hot reload error when Thymeleaf is not a dependency
+- [#314](https://github.com/future0923/debug-tools/issues/314) - Fixed configuration not being passed when attaching
+- [#321](https://github.com/future0923/debug-tools/issues/321) - Fixed plugin installation failures in IntelliJ IDEA 2023.3
+- Added more MCP methods
 
-- Added [Debug Current Groovy](../guide/groovy-execute.md#debug-groovy), supporting script breakpoints in the target JVM, variable inspection, and stepping through IDEA Debugger.
-- Match Java debugger sessions by target JVM identity and distinguish source versions by script file and content.
+## [5.3.0](https://github.com/future0923/debug-tools/compare/v5.2.0...v5.3.0) (2026-10-08)
 
-### MCP Tools
+- Added Freemarker hot reload support
+- Added Thymeleaf hot reload support
+- Added support for reloading non-Java files into the resources class loader
+- Added Groovy script breakpoint debugging in Debug mode
+- Added more MCP methods
 
-- Provide 16 MCP tools. See [Using IDEA MCP](../ai/mcp/idea.md).
-- Added [status aggregation](../ai/mcp/status.md), [HTTP URL search](../ai/mcp/method-invocation.md#search-http-url), and [recent logs and SQL queries](../ai/mcp/observability.md).
-- Added [HotSwap operation lookup and run_and_invoke orchestration](../ai/mcp/hotswap.md#operation-query), with explicit run configuration startup or attachment to a specified PID.
-- Added [saved pre/post script queries](../ai/mcp/method-invocation.md#saved-method-around), allowing method invocation to reuse Method Around scripts by name.
-- Added `resultView=TO_STRING|JSON|DEBUG|NONE` to `invoke_java_method`, reporting additional result fetch status separately from method execution status.
+## [5.2.1](https://github.com/future0923/debug-tools/compare/v5.2.0...v5.2.1) (2026-09-22)
 
-### Upgrading
-
-Upgrade both the IDEA plugin and target JVM Agent to 5.3.0. Remote applications need an Agent replacement and restart to use the new Groovy debugging, logs, and SQL endpoints. Automatic hot reload settings also affect only subsequent application starts.
-
-A successful HotSwap MCP response means the request was submitted. Confirm compilation and reloading in IDEA. See [MCP Workflow](../ai/mcp/workflow.md) for the current limits.
+- Added support for connecting to Kubernetes applications by [@gofreehj](https://github.com/gofreehj)
+- Fixed an IDEA freeze caused by the EDT waiting for a lock when structural change notifications were triggered during PSI write operations by [@zhouxufu](https://github.com/zhouxufu)
+- Fixed JSONArray deserialization failures during method invocation by [@wangqiqi95](https://github.com/wangqiqi95)
+- [#316](https://github.com/future0923/debug-tools/issues/316) - Fixed ClassLoader contamination in nested Spring Boot environments by [@gofreehj](https://github.com/gofreehj)
+- [#313](https://github.com/future0923/debug-tools/issues/313) - Fixed intermittent `Invalid bound statement` errors for XML mapper methods after hot reload by [@ayuayue](https://github.com/ayuayue)
+- Fixed hot reload startup failures in Spring applications without a MyBatis dependency
+- [#315](https://github.com/future0923/debug-tools/issues/315) - Fixed startup failures when the Logback connection pool returned a null Statement
 
 ## [5.2.0](https://github.com/future0923/debug-tools/compare/v5.1.0...v5.2.0) (2026-08-24)
 
@@ -73,6 +75,31 @@ A successful HotSwap MCP response means the request was submitted. Confirm compi
 - [#283](https://github.com/future0923/debug-tools/issues/283) - Fixed a bug where method invocation failed when the `RequestContextHolder` class did not exist.
 - [#284](https://github.com/future0923/debug-tools/issues/284) - Fixed a bug where invocation history stayed loading forever for methods that could not be found.
 - [#287](https://github.com/future0923/debug-tools/issues/287) - Fixed a bug where re-executing a method from invocation records failed after restarting the project.
+
+## [5.0.0](https://github.com/future0923/debug-tools/compare/v4.6.1...v5.0.0) (2026-06-09)
+
+- Refactored the plugin with a redesigned UI and significantly improved interactions
+- Added support for attaching to multiple applications and using all features across them simultaneously
+- Added module and project information to the application list and improved discovery of Java applications that the jps command cannot detect
+- [#269](https://github.com/future0923/debug-tools/issues/269) - Added completion and other hints to the JSON editor, header inputs, and other fields
+- [#279](https://github.com/future0923/debug-tools/issues/279) - Added support for displaying Publisher, Mono, Flux, and SSE responses for smoother AI method debugging
+- [#273](https://github.com/future0923/debug-tools/issues/273) - Added full support for record classes
+  - Hot reload supports record types
+  - Method invocation supports record parameters
+  - Method invocation supports viewing record return values in JSON and Debug modes
+- Added full support for launching applications with IDEA's Shorten command line setting set to classpath file
+  - [#267](https://github.com/future0923/debug-tools/issues/267) - Applications can be detected in the attach list
+  - [#277](https://github.com/future0923/debug-tools/issues/277) - SQL printing can be enabled without launching with hot reload
+  - [#278](https://github.com/future0923/debug-tools/issues/278) - Methods can be invoked without launching with hot reload
+  - The default class loader is selected automatically
+  - Resource files can also be found using `ClassLoader.getSystemResourceAsStream("")`
+- [#260](https://github.com/future0923/debug-tools/issues/260) - Added support for viewing method return values in invocation history
+- [#264](https://github.com/future0923/debug-tools/issues/264) - Changed settings to global storage
+- [#271](https://github.com/future0923/debug-tools/issues/271) - Added support for xxl-job 3+
+- [#268](https://github.com/future0923/debug-tools/issues/268) - Added support for deserializing Hutool JSONObject parameters during method invocation
+- [#253](https://github.com/future0923/debug-tools/issues/253) - Added support for nested file and MultipartFile parameters during method invocation
+- [#266](https://github.com/future0923/debug-tools/issues/266) - Fixed memory leaks
+- Fixed various EDT threading errors in IntelliJ IDEA 2026.1+
 
 ## [4.6.1](https://github.com/future0923/debug-tools/compare/v4.6.0...v4.6.1) (2026-04-07)
 

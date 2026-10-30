@@ -237,7 +237,12 @@ Supports template content updates and object wrapper cache clearing after class 
 
 Supports clearing the current template's cache before rendering. See [Thymeleaf Hot Reload](./hot-reload-thymeleaf.md).
 
-### 3.18 Others
+### 3.18 MapStruct
+
+- Supports hot reload of interfaces annotated with MapStruct annotations
+- Supports hot reload when classes referenced by MapStruct interfaces change
+
+### 3.19 Others
 
 Hot reload can also be used in other situations. I won’t give examples here. If it doesn’t work, please submit an [issue](https://github.com/future0923/debug-tools/issues) to give feedback.
 

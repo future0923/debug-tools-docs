@@ -4,53 +4,36 @@ aside: false
 ---
 # 版本迭代记录
 
-## 5.3.1
+## [5.4.0](https://github.com/future0923/debug-tools/compare/v5.3.1...v5.4.0) (2026-10-30)
 
-### 修复与兼容性
+- [#228](https://github.com/future0923/debug-tools/issues/228) 支持 MapStruct 热重载
+- [#325](https://github.com/future0923/debug-tools/issues/325) 支持 SpringBoot4+、Jackson3+ 热重载
+- 优化链接 k8s 应用 by [@gofreehj](https://github.com/gofreehj)
 
-- 修复目标应用没有 Thymeleaf 依赖时的热重载异常。
-- 修复本地附着未完整携带配置的问题，并统一 Agent 启动与动态附着时的日志、编译环境初始化。
-- 修复 IDEA 2023.3 无法安装插件的问题。
+## [5.3.1](https://github.com/future0923/debug-tools/compare/v5.3.0...v5.3.1) (2026-10-20)
 
-### MCP 与 AI 调试
+- 修复热重载没有 Thymeleaf 依赖时的 bug
+- [#314](https://github.com/future0923/debug-tools/issues/314) 修复附着时没有附带配置的 bug
+- [#321](https://github.com/future0923/debug-tools/issues/321) 修复 Idea 2023.3 无法安装插件的 bug
+- 支持更多的 MCP 方法
 
-- MCP 工具扩展到 56 个，按连接、运行与热重载、方法调用、HTTP、脚本与部署、Spring、运行时诊断、日志与 SQL、Kubernetes 九组组织，详见 [MCP 工具清单](../ai/mcp/tools.md)。
-- 热重载支持实际完成状态查询与有界等待；`run_and_invoke` 绑定目标连接和调试会话，等待就绪、热重载成功后再调用方法。
-- 支持按调用 ID 恢复结果、读取和取消流式响应、展开对象与 Trace、释放缓存、保存并比较结果快照。
-- 支持真实 HTTP 请求生成与执行、Groovy 执行、目标 JVM Java 编译、指定类与资源部署、参数预设和前后置脚本管理。
-- 支持 Spring 配置与来源分析、Bean 元数据、ClassLoader 和运行时类查询、JVM/线程诊断、真实调用观察及指定 Executor 的异步上下文关联。
-- 支持显式采集 Logback/Log4j2 业务日志、按调用 ID 查询日志和 SQL、SQL 模式管理、聚合与本地历史读取。
-- 支持远程 Agent 连接管理、运行实例管理，以及 Kubernetes 目标发现、实例身份检查和端口转发管理。
-- AI 使用统一的 `debug-tools` Skill 入口，按任务加载所需工作流。
+## [5.3.0](https://github.com/future0923/debug-tools/compare/v5.2.0...v5.3.0) (2026-10-08)
 
-## 5.3.0
+- 支持 Freemarker 热重载
+- 支持 Thymeleaf 热重载
+- 支持非 Java 类文件重载到 resources 类加载器
+- 支持 Debug 方式运行断点调试 Groovy 脚本
+- 支持更多的 MCP 方法
 
-### 热重载与资源部署
+## [5.2.1](https://github.com/future0923/debug-tools/compare/v5.2.0...v5.2.1) (2026-09-22)
 
-- 新增[自动监听 class 文件并重载](../guide/hot-reload.md#auto-hotswap)配置，默认关闭；编译输出发生变化后自动重载已加载的类。
-- 支持 [Freemarker 热重载](../guide/hot-reload-freemarker.md)，更新模板后重新读取内容，并在类重定义后清理对象包装器缓存。
-- 支持 [Thymeleaf 热重载](../guide/hot-reload-thymeleaf.md)，模板渲染前清理对应模板缓存。
-- 单文件资源操作从 XML 扩展到[非 Java 文件](../guide/hot-reload-resource.md)，支持复制到模块输出目录，以及按资源相对路径部署到目标应用。
-- 自动监听和手动热部署共用类重定义锁，避免多个重定义通道并发执行。
-
-### Groovy 断点调试
-
-- 新增[调试当前 Groovy 脚本](../guide/groovy-execute.md#debug-groovy)入口，支持在目标 JVM 中命中脚本断点，并使用 IDEA Debugger 查看变量和单步执行。
-- 按目标 JVM 标识匹配 Java 调试会话，按脚本文件与内容区分源码版本。
-
-### MCP 工具
-
-- 提供 16 个 MCP 工具，详见 [IDEA MCP 使用说明](../ai/mcp/idea.md)。
-- 新增[状态聚合](../ai/mcp/status.md)、[HTTP 地址搜索](../ai/mcp/method-invocation.md#search-http-url)、[最近日志和 SQL 查询](../ai/mcp/observability.md)。
-- 新增[热重载操作查询与 run_and_invoke 编排](../ai/mcp/hotswap.md#operation-query)，支持显式启动运行配置或附着指定 PID。
-- 新增[已保存前后置脚本查询](../ai/mcp/method-invocation.md#saved-method-around)，方法调用可按脚本名称复用 Method Around。
-- `invoke_java_method` 增加 `resultView=TO_STRING|JSON|DEBUG|NONE`，将额外结果获取状态与方法执行状态分别返回。
-
-### 升级说明
-
-IDEA 插件和目标 JVM 的 Agent 建议一起升级到 5.3.0。远程应用需要替换 Agent 并重启，才能使用新增的 Groovy 调试、日志和 SQL 查询端点。自动热重载设置也只影响后续启动的应用。
-
-HotSwap MCP 返回成功表示请求已提交，仍需在 IDEA 中确认编译和重载结果；具体限制见 [MCP 工作流](../ai/mcp/workflow.md)。
+- 支持连接k8s应用 by [@gofreehj](https://github.com/gofreehj)
+- 修复PSI写操作期间触发结构变更通知时EDT等待锁导致 idea 卡死的 bug [@zhouxufu](https://github.com/zhouxufu)
+- 修复调用方法JSONArray反序列化失败的bug [@wangqiqi95](https://github.com/wangqiqi95)
+- [#316](https://github.com/future0923/debug-tools/issues/316) 修复Spring Boot嵌套环境中的ClassLoader污染的bug [@gofreehj](https://github.com/gofreehj)
+- [#313](https://github.com/future0923/debug-tools/issues/313) 修复热重载后XML mapper方法偶发报Invalid bound statement的bug [@ayuayue](https://github.com/ayuayue)
+- 修复spring没有mybatis依赖热重载启动失败的bug
+- [#315](https://github.com/future0923/debug-tools/issues/315) 修复logback连接池返回Statement空对象导致启动失败的bug
 
 ## [5.2.0](https://github.com/future0923/debug-tools/compare/v5.1.0...v5.2.0) (2026-08-24)
 

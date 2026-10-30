@@ -234,7 +234,12 @@ MyBatisPlus 目前支持在 `Spring` 环境下，其他情况未知。
 
 支持模板渲染前清理对应模板缓存。详细用法见 [Thymeleaf 热重载](./hot-reload-thymeleaf.md)。
 
-### 3.18 其他
+### 3.18 MapStruct
+
+- 支持 MapStruct 标记的接口热重载
+- 支持 MapStruct 接口中引用的类变更热重载
+
+### 3.19 其他
 
 其他情况热重载尝试一下，这里不一一举例了，如果不能生效麻烦提交个 [issues](https://github.com/future0923/debug-tools/issues) 反馈一下。
 
